@@ -3,13 +3,11 @@ package dev.josuedelgado.springBootIA.api.controllers;
 import dev.josuedelgado.springBootIA.api.requests.CreateAppointmentRequest;
 import dev.josuedelgado.springBootIA.api.responses.AppointmentResponse;
 import dev.josuedelgado.springBootIA.handlers.commands.ScheduleAppointmentHandler;
+import dev.josuedelgado.springBootIA.handlers.queries.GetAppointmentByIdHandler;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 import java.util.Map;
@@ -20,19 +18,27 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequestMapping("/appointments")
 public class AppointmentController {
 
+    private final ScheduleAppointmentHandler scheduleAppointmentHandler;
+    private final GetAppointmentByIdHandler getAppointmentByIdHandler;
+
     private final Map<UUID, AppointmentResponse> store = new ConcurrentHashMap<>();
+
+    public AppointmentController(ScheduleAppointmentHandler scheduleAppointmentHandler, GetAppointmentByIdHandler getAppointmentByIdHandler) {
+        this.scheduleAppointmentHandler = scheduleAppointmentHandler;
+        this.getAppointmentByIdHandler = getAppointmentByIdHandler;
+    }
 
     @PostMapping
     public ResponseEntity<AppointmentResponse> schedule(
-           @Valid @RequestBody CreateAppointmentRequest request
-    ){
+            @Valid @RequestBody CreateAppointmentRequest request
+    ) {
         ScheduleAppointmentHandler.Command command = new ScheduleAppointmentHandler.Command(
-          request.patientId(),
-          request.dateTime(),
-          request.reason()
+                request.patientId(),
+                request.dateTime(),
+                request.reason()
         );
-        ScheduleAppointmentHandler.Result result = resolve(command);
-        return switch (result){
+        ScheduleAppointmentHandler.Result result = scheduleAppointmentHandler.handle(command);
+        return switch (result) {
             case ScheduleAppointmentHandler.Result.Scheduled scheduled -> {
                 AppointmentResponse response = new AppointmentResponse(
                         scheduled.id(),
@@ -50,7 +56,7 @@ public class AppointmentController {
 
     private ScheduleAppointmentHandler.Result resolve(
             ScheduleAppointmentHandler.Command command
-    ){
+    ) {
         if (store.values().stream()
                 .anyMatch(a -> a.dateTime().equals(command.dateTime()))) {
             return new ScheduleAppointmentHandler.Result.SlotUnavailable(command.dateTime());
@@ -69,8 +75,22 @@ public class AppointmentController {
                     command.dateTime(),
                     command.reason()
             );
+        }
+
+
     }
 
-
-}
+    @GetMapping("/{id}")
+    public ResponseEntity<AppointmentResponse> getAppointment(@PathVariable UUID id) {
+        GetAppointmentByIdHandler.Query query = new GetAppointmentByIdHandler.Query(id);
+        GetAppointmentByIdHandler.Result result = getAppointmentByIdHandler.handle(query);
+        return switch (result) {
+            case GetAppointmentByIdHandler.Result.Found found ->
+                    ResponseEntity.ok(
+                            new AppointmentResponse(found.id(), found.patientId(), found.dateTime(), found.reason())
+                    );
+            case GetAppointmentByIdHandler.Result.NotFound _ ->
+                    ResponseEntity.notFound().build();
+        };
+    }
 }
