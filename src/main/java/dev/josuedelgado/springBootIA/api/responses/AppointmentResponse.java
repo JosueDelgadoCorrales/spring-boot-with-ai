@@ -1,4 +1,4 @@
-package dev.josuedelgado.springBootIA.responses;
+package dev.josuedelgado.springBootIA.api.responses;
 
 import java.time.LocalDateTime;
 import java.util.UUID;

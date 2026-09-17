@@ -1,4 +1,4 @@
-package dev.josuedelgado.springBootIA.requests;
+package dev.josuedelgado.springBootIA.api.requests;
 
 
 import jakarta.validation.constraints.Future;
