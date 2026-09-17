@@ -2,42 +2,46 @@ package dev.josuedelgado.springBootIA.handlers.commands;
 
 import dev.josuedelgado.springBootIA.api.responses.AppointmentResponse;
 import dev.josuedelgado.springBootIA.handlers.AppointmentMemoryStore;
+import dev.josuedelgado.springBootIA.persistence.model.AppointmentEntity;
+import dev.josuedelgado.springBootIA.persistence.repositories.AppointmentRepository;
 import dev.josuedelgado.springBootIA.providers.NotificationProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
 @Component
-public class ScheduleAppointmentHandlerImpl implements ScheduleAppointmentHandler{
+public class ScheduleAppointmentHandlerImpl implements ScheduleAppointmentHandler {
 
-    private final AppointmentMemoryStore store;
+    private final AppointmentRepository repository;
     private final NotificationProvider notificationProvider;
 
-    public ScheduleAppointmentHandlerImpl(AppointmentMemoryStore store, NotificationProvider notificationProvider) {
-        this.store = store;
+    public ScheduleAppointmentHandlerImpl(AppointmentRepository repository, NotificationProvider notificationProvider) {
+        this.repository = repository;
         this.notificationProvider = notificationProvider;
     }
 
     @Override
-    public Result handle(Command command){
+    public Result handle(Command command) {
 
 
-        if(store.existsByDateTime(command.dateTime())) {
+        if (repository.existsByDateTime(command.dateTime())) {
             return new Result.SlotUnavailable(command.dateTime());
         }
 
-
-        UUID id = UUID.randomUUID();
-        store.save(new AppointmentResponse(id, command.patientId(), command.dateTime(), command.reason()));
-
-        notificationProvider.notifySchedule(
-                new NotificationProvider.Confirmation(id, command.patientId(), command.dateTime())
-        );
-        return new Result.Scheduled(
-                id,
+        var saved = repository.save(new AppointmentEntity(
                 command.patientId(),
                 command.dateTime(),
                 command.reason()
+        ));
+
+        notificationProvider.notifySchedule(
+                new NotificationProvider.Confirmation(saved.getId(), saved.getPatientId(), saved.getDateTime())
+        );
+        return new Result.Scheduled(
+                saved.getId(),
+                saved.getPatientId(),
+                saved.getDateTime(),
+                saved.getReason()
         );
     }
 }

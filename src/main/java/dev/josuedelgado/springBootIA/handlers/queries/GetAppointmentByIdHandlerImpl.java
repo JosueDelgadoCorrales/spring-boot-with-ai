@@ -2,22 +2,23 @@ package dev.josuedelgado.springBootIA.handlers.queries;
 
 
 import dev.josuedelgado.springBootIA.handlers.AppointmentMemoryStore;
+import dev.josuedelgado.springBootIA.persistence.repositories.AppointmentRepository;
 import org.springframework.stereotype.Component;
 
 @Component
 public class GetAppointmentByIdHandlerImpl implements  GetAppointmentByIdHandler{
 
-    private final AppointmentMemoryStore store;
+    private final AppointmentRepository repository;
 
-    public GetAppointmentByIdHandlerImpl(AppointmentMemoryStore store) {
-        this.store = store;
+    public GetAppointmentByIdHandlerImpl(AppointmentRepository repository) {
+        this.repository = repository;
     }
 
     @Override
     public Result handle(Query query){
-        return store.findById(query.id())
+        return repository.findById(query.id())
                 .<Result>map(a ->
-                        new Result.Found(a.id(), a.patientId(), a.dateTime(), a.reason()))
+                        new Result.Found(a.getId(), a.getPatientId(), a.getDateTime(), a.getReason()))
                 .orElseGet(() -> new Result.NotFound(query.id()));
     }
 
