@@ -3,7 +3,7 @@ package dev.josuedelgado.springBootIA.handlers.commands;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-public interface ScheduleAppointmentCommandHandler {
+public interface ScheduleAppointmentHandler {
 
     //commands
     Result handle(Command command);
