@@ -2,7 +2,13 @@ spring:
   application:
     name: springBootIA
   datasource:
-    url: jdbc:h2:mem:appointments
+    url: jdbc:h2:file:./data/appointments
+    username: sa
   h2:
     console:
       enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: none
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
